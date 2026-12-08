@@ -8,7 +8,7 @@ export const usePeopleStore = defineStore('people', {
         minBday: useStorage('minBday', config.personApi.defaultMinBday),
         fetchInProgress: false,
         people: null as (any[] | null),
-        countries: null as (any[] | null)
+        countries: null as (Map<string, string> | null)
     }),
     getters: {
         peopleUrl: (state) => {

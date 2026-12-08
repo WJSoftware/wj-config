@@ -85,7 +85,7 @@ function syncSelection() {
             </label>
         </PillSelector>
         <ControlGroup title="Minimum Birth Date">
-            <input type="date" min={config.personApi.defaultMinBday} :disabled="disabled" v-model="minBd" />
+            <input type="date" :min="config.personApi.defaultMinBday" :disabled="disabled" v-model="minBd" />
         </ControlGroup>
     </div>
 </template>

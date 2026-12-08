@@ -47,9 +47,9 @@
             "flag": "/svg/{countryCode}"
         },
         "countries": {
-            "host": "restcountries.com",
+            "host": "countries.dev",
             "scheme": "https",
-            "search": "/v3.1/alpha?codes={codes}"
+            "all": "/countries"
         }
     }
 }

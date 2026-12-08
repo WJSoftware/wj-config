@@ -1,4 +1,4 @@
-export default Object.freeze({
+const envTraits = Object.freeze({
     None: 0x0,
     Production: 0x1,
     VerboseLogging: 0x2,
@@ -28,3 +28,6 @@ export default Object.freeze({
         return zero;
     }
 });
+
+export type EnvTraits = (typeof envTraits)[Exclude<keyof typeof envTraits, 'toString'>];
+export default envTraits;

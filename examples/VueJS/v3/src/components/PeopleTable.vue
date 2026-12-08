@@ -11,7 +11,7 @@ const peopleStore = usePeopleStore();
 const url = ref(peopleStore.peopleUrl);
 const { isFetching, data, error } = useFetch(url, {
     headers: {
-        "x-api-key": (config as any).api.options.mockaroo.key
+        "x-api-key": (config.api.options.mockaroo.key)
     }
 }, {
     refetch: true
@@ -39,13 +39,13 @@ function flagsUrl(...args: any[]) {
 
 async function fetchCountries() {
     console.group('fetchCountries');
-    const countryCodes: any[] = [];
+    const countryCodes: string[] = [];
     peopleStore.people?.forEach(p => {
         if (!countryCodes.includes(p.country_code)) {
             countryCodes.push(p.country_code);
         }
     });
-    await sleep((config as any).appSettings.dramaticPause);
+    await sleep(config.appSettings.dramaticPause);
     peopleStore.countries = await countryService(countryCodes);
     console.debug('fetchCountries finished.');
     console.groupEnd();
@@ -57,11 +57,11 @@ async function fetchPeople() {
     console.debug("People URL: %s", peopleUrl);
     const response = await fetch(peopleUrl, {
         headers: {
-            "x-api-key": (config as any).api.options.mockaroo.key
+            "x-api-key": config.api.options.mockaroo.key
         }
     });
     const data = await response.json();
-    await sleep((config as any).appSettings.dramaticPause);
+    await sleep(config.appSettings.dramaticPause);
     peopleStore.people = Array.isArray(data) ? data : [data];
     console.debug('fetchPeople finished.');
     console.groupEnd();
@@ -96,7 +96,7 @@ async function fetchPeople() {
                         <img :src="flagsUrl(() => config.flagsApi.lowerCaseCodes ? p.country_code.toLowerCase() : p.country_code)"
                             :alt="p.country_code" :crossorigin="config.flagsApi.anonymousCrossOrigin ? 'anonymous' : ''"
                             class="flag" />&nbsp;
-                        <span v-if="peopleStore.countries">{{ peopleStore.countries[p.country_code] }} ({{ p.country_code
+                        <span v-if="peopleStore.countries">{{ peopleStore.countries.get(p.country_code) }} ({{ p.country_code
                         }})</span>
                         <LoadingSpinner v-else text="Loading countries..." :block="false" />
                     </td>

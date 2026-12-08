@@ -2,8 +2,8 @@
 import ConsoleLogsDemo from './components/ConsoleLogsDemo.vue';
 import InsideConfig from './components/InsideConfig.vue';
 import QueryData from './components/QueryData.vue';
-import config from './config';
-import loggerFactory from './logger-factory';
+import config from './config.js';
+import loggerFactory from './logger-factory.js';
 
 const logger = loggerFactory('App');
 logger.verbose('This is a log entry in the verbose level.  It should only appear with configurations with the Verbose trait assigned.');
