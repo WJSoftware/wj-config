@@ -119,6 +119,30 @@ export interface Trace {
     [x: string]: IDataSourceInfo | Trace;
 }
 
+
+type _Traced = {
+    /**
+     * Trace information for the configuration object, detailing the sources of each value.
+     */
+    _trace: Trace;
+    /**
+     * Qualified data sources that contributed to the configuration object.
+     */
+    _qualifiedDs: IDataSourceInfo[];
+};
+
+/**
+ * Defines the structure of objects that have been traced for configuration sources, including 
+ * trace information and qualified data sources.
+ */
+export type Traced<T> = T & _Traced;
+
+/**
+ * Defines the structure of objects that may have been traced for configuration sources, including 
+ * trace information and qualified data sources.
+ */
+export type TracedPartial<T> = T & Partial<_Traced>;
+
 /**
  * Defines the capabilities required from configuration builders.
  */
@@ -239,8 +263,37 @@ export interface IBuilder<T extends Record<string, any> = {}> {
     createUrlFunctions<TUrl extends keyof T>(wsPropertyNames: TUrl | TUrl[], routeValueRegExp?: RegExp): IBuilder<Omit<T, TUrl> & UrlBuilderSectionWithCheck<T, TUrl>>;
     /**
      * Asynchronously builds the final configuration object.
+     * @param traceValueSources Optional boolean indicating whether to include tracing information in the resulting configuration object.
+     * 
+     * **Note:** The properties `_trace` and `_qualifiedDs` in the resultant configuration object will show up as 
+     * optional if a Boolean expression was used to determine whether tracing information should be included, such as 
+     * `env.isDevelopment()` to only trace while developing.  If you're always tracing, pass the constant value `true` 
+     * to the `traceValueSources` parameter.  This way TypeScript will be certain the tracing information will be 
+     * included in the resulting type and `_trace` and `_qualifiedDs` will not show up as maybe-undefined.
      */
-    build(traceValueSources?: boolean): Promise<T>;
+    build(traceValueSources?: false): Promise<T>;
+    /**
+     * Asynchronously builds the final configuration object.
+     * @param traceValueSources Optional boolean indicating whether to include tracing information in the resulting configuration object.
+     * 
+     * **Note:** The properties `_trace` and `_qualifiedDs` in the resultant configuration object will show up as 
+     * optional if a Boolean expression was used to determine whether tracing information should be included, such as 
+     * `env.isDevelopment()` to only trace while developing.  If you're always tracing, pass the constant value `true` 
+     * to the `traceValueSources` parameter.  This way TypeScript will be certain the tracing information will be 
+     * included in the resulting type and `_trace` and `_qualifiedDs` will not show up as maybe-undefined.
+     */
+    build(traceValueSources: true): Promise<Traced<T>>;
+    /**
+     * Asynchronously builds the final configuration object.
+     * @param traceValueSources Optional boolean indicating whether to include tracing information in the resulting configuration object.
+     * 
+     * **Note:** The properties `_trace` and `_qualifiedDs` in the resultant configuration object will show up as 
+     * optional if a Boolean expression was used to determine whether tracing information should be included, such as 
+     * `env.isDevelopment()` to only trace while developing.  If you're always tracing, pass the constant value `true` 
+     * to the `traceValueSources` parameter.  This way TypeScript will be certain the tracing information will be 
+     * included in the resulting type and `_trace` and `_qualifiedDs` will not show up as maybe-undefined.
+     */
+    build(traceValueSources?: boolean): Promise<TracedPartial<T>>;
     /**
      * Defines a post-merge operation.  Post-merge operations are run after all the data sources have been merged and 
      * after all URL functions have been created, and allow the developer to perform additional processing on the final 
@@ -321,7 +374,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * @param predicate Optional predicate function that is called for every property in the dictionary.  Only when 
      * the return value of the predicate is true the property is included in configuration.
      */
-    addDictionary<TDic extends Record<string, ConfigurationValue>, TSep extends string = ':'>(dictionary: Record<string, ConfigurationValue> | (() => Promise<Record<string, ConfigurationValue>>), hierarchySeparator?: string, predicate?: Predicate<string>): IEnvAwareBuilder<TEnvironments, MergeResult<T, InflateDictionary<TDic, TSep>>>;
+    addDictionary<TDic extends Record<string, ConfigurationValue>, TSep extends string = ':'>(dictionary: Record<string, ConfigurationValue> | (() => Promise<Record<string, ConfigurationValue>>), hierarchySeparator?: string, predicate?: Predicate<string | number>): IEnvAwareBuilder<TEnvironments, MergeResult<T, InflateDictionary<TDic, TSep>>>;
     /**
      * Adds the qualifying environment variables to the collection of data sources that will be used to build the 
      * configuration object.
@@ -430,8 +483,40 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
     createUrlFunctions<TUrl extends keyof T>(wsPropertyNames: TUrl | TUrl[], routeValueRegExp?: RegExp): IEnvAwareBuilder<TEnvironments, Omit<T, TUrl> & UrlBuilderSectionWithCheck<T, TUrl>>;
     /**
      * Asynchronously builds the final configuration object.
+     * @param traceValueSources Optional boolean indicating whether to include tracing information in the resulting configuration object.
+     * @param enforcePerEnvironmentCoverage Optional boolean indicating whether to enforce that all environments have coverage for the data sources.
+     * 
+     * **Note:** The properties `_trace` and `_qualifiedDs` in the resultant configuration object will show up as 
+     * optional if a Boolean expression was used to determine whether tracing information should be included, such as 
+     * `env.isDevelopment()` to only trace while developing.  If you're always tracing, pass the constant value `true` 
+     * to the `traceValueSources` parameter.  This way TypeScript will be certain the tracing information will be 
+     * included in the resulting type and `_trace` and `_qualifiedDs` will not show up as maybe-undefined.
      */
-    build(traceValueSources?: boolean, enforcePerEnvironmentCoverage?: boolean): Promise<T>;
+    build(traceValueSources?: false, enforcePerEnvironmentCoverage?: boolean): Promise<T>;
+    /**
+     * Asynchronously builds the final configuration object.
+     * @param traceValueSources Optional boolean indicating whether to include tracing information in the resulting configuration object.
+     * @param enforcePerEnvironmentCoverage Optional boolean indicating whether to enforce that all environments have coverage for the data sources.
+     * 
+     * **Note:** The properties `_trace` and `_qualifiedDs` in the resultant configuration object will show up as 
+     * optional if a Boolean expression was used to determine whether tracing information should be included, such as 
+     * `env.isDevelopment()` to only trace while developing.  If you're always tracing, pass the constant value `true` 
+     * to the `traceValueSources` parameter.  This way TypeScript will be certain the tracing information will be 
+     * included in the resulting type and `_trace` and `_qualifiedDs` will not show up as maybe-undefined.
+     */
+    build(traceValueSources: true, enforcePerEnvironmentCoverage?: boolean): Promise<Traced<T>>;
+    /**
+     * Asynchronously builds the final configuration object.
+     * @param traceValueSources Optional boolean indicating whether to include tracing information in the resulting configuration object.
+     * @param enforcePerEnvironmentCoverage Optional boolean indicating whether to enforce that all environments have coverage for the data sources.
+     * 
+     * **Note:** The properties `_trace` and `_qualifiedDs` in the resultant configuration object will show up as 
+     * optional if a Boolean expression was used to determine whether tracing information should be included, such as 
+     * `env.isDevelopment()` to only trace while developing.  If you're always tracing, pass the constant value `true` 
+     * to the `traceValueSources` parameter.  This way TypeScript will be certain the tracing information will be 
+     * included in the resulting type and `_trace` and `_qualifiedDs` will not show up as maybe-undefined.
+     */
+    build(traceValueSources?: boolean, enforcePerEnvironmentCoverage?: boolean): Promise<TracedPartial<T>>;
     /**
      * Defines a post-merge operation.  Post-merge operations are run after all the data sources have been merged and 
      * after all URL functions have been created, and allow the developer to perform additional processing on the final 
