@@ -15,6 +15,7 @@ import type {
     MergeResult,
     Predicate,
     ProcessFetchResponse,
+    Traced,
     UrlBuilderSectionWithCheck
 } from "../wj-config.js";
 import { BuilderImpl } from "./BuilderImpl.js";
@@ -85,6 +86,6 @@ export class Builder<T extends Record<string, any> = {}> implements IBuilder<T> 
     }
 
     build(traceValueSources: boolean = false) {
-        return this.#impl.build(traceValueSources, p => p()) as unknown as Promise<T>;
+        return this.#impl.build(traceValueSources, p => p()) as unknown as Promise<Traced<T>>;
     }
 };
