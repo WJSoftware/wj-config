@@ -46,8 +46,8 @@ function sortItems(items: Item[]) {
 }
 
 let items: Item[] | undefined = undefined;
-if ((config as any)._trace) {
-    items = createItems(config, (config as any)._trace);
+if (config._trace) {
+    items = createItems(config, config._trace);
     sortItems(items);
 }
 const columns: Column[] = [
@@ -71,7 +71,7 @@ const columns: Column[] = [
         <h2>Peeking Inside the Configuration Object</h2>
         <p>The following table shows the complete list of values found in the <strong>wj-config</strong>-built configuration
             object. They are the result of merging the various configuration sources in the order they were specified.</p>
-        <HierarchicalTable v-if="(config as any)._trace" :columns="columns" :items="(items as Item[])" class="data"
+        <HierarchicalTable v-if="config._trace" :columns="columns" :items="(items as Item[])" class="data"
             cascaded-classes="data" :show-level="true" :show-path="true" />
         <p>The <strong>Source</strong> column comes from the ability of the configuration package to trace which data source
             last set a given configuration value. <em>Tracing</em> is a great tool to easily debug configuration or
@@ -92,13 +92,13 @@ const columns: Column[] = [
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="ds in (config as any)._qualifiedDs" :key="ds.index">
+                <tr v-for="ds in config._qualifiedDs" :key="ds.index">
                     <td>{{ ds.name }}</td>
                     <td>{{ ds.index }}</td>
                 </tr>
             </tbody>
         </table>
-        <p>Only the above <strong>{{ (config as any)._qualifiedDs?.length ?? 0 }}</strong> data source(s) qualified, so only those
+        <p>Only the above <strong>{{ config._qualifiedDs?.length ?? 0 }}</strong> data source(s) qualified, so only those
             were used to build the configuration object.</p>
         <Banner :type="bannerTypes.Tip" :inline="true">
             Qualified data sources are only present when data tracing is enabled.
