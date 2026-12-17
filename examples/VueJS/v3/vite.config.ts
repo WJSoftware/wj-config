@@ -10,7 +10,7 @@ export default defineConfig({
     target: "es2022"
   },
   server: {
-    port: 3007
+    port: 3002
   },
   resolve: {
     alias: [
