@@ -1,0 +1,21 @@
+{
+  "name": "nodejs-v3",
+  "version": "1.0.0",
+  "description": "Example NodeJS application using the wj-config configuration package.",
+  "license": "MIT",
+  "author": "José Pablo Ramírez Vargas",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "dr-fetch": "^0.11.1",
+    "serilogger": "^0.5.1",
+    "wj-config": "^3.2.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^6.0.3"
+  }
+}
