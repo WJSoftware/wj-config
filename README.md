@@ -1,3 +1,5 @@
+<img src="./logo/logo-128.svg" alt="wj-config" />
+
 # wj-config
 
 [![NPM](https://img.shields.io/npm/v/wj-config?style=plastic)](https://www.npmjs.com/package/wj-config)
@@ -9,39 +11,270 @@
 > any number of data sources are merged, and environment variables can contribute/overwrite values by following a 
 > naming convention.
 
-> [!IMPORTANT]
->
-> v4 is coming with a breaking change:  Scalar values can replace objects and vice versa.  This allows the construction of configuration values with types like `boolean | Config`.  If you need the object protection, remain on v3.
+[Full Documentation](https://github.com/WJSoftware/wj-config/wiki)
 
-This JavaScript configuration library works everywhere and has zero dependencies.  Use it in Node, Deno, Bun or the 
-browser equally.  One configuration package for all your JavaScript/TypeScript needs.
+This is a configuration package that replaces all `.env` files in favor of `.json` files.  Environment files use a plain and very old data format.  JSON allows expressive configuration trees that are easier to maintain and reason about.
 
-Feel free to fork and pull request to include sample applications for your favorite library/framework.
+## Supported Versions
 
-## Important Notes
++ **Version 3** is the last one that disallows overriding a branch value (an object with values) with a leaf value (or scalar value, such as arrays, numbers, strings, etc.).
++ **Version 4** refines v3's TypeScript and allows overriding branches with leafs and vice versa.
 
-1. This package has been written in TypeScript and transpiled to ES modules.
-2. Building the configuration object is an asynchronous operation, so [top level await](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await#top_level_await) is highly recommended.
-3. The minimum supported **NodeJS** version is: ![NodeJS Minimum Version](https://img.shields.io/node/v/wj-config?style=social)
+## Data Sources
 
-## Features
+Anything can be a configuration data source.  The package provides 6 and developers can create their own:
 
-In a nutshell, this configuration package provides:
+1. Object
+2. JSON string
+3. Dictionary
+4. Single value
+5. Environment
+6. Fetched data
 
-+ The ability to merge any number of data sources as one, just like .Net configuration loads files and memory 
-dictionaries.
-+ 6 pre-defined data sources:  JSON string, POJO object, single value, fetched data, dictionary, and environment.
-+ Condition the inclusion of a data source based on a predicate function's return value.
-+ Assign traits to the current environment and condition the inclusion of data sources based on the current 
-environment's assigned traits.
-+ The ability to create special functions from data that is meant to be used to construct URL's.  The created 
-functions provide route replacement values, query string generation and URL encoding of replacement values.
-+ An environment object with the current environment definition and helpful `isXXX()` functions to quickly create 
-conditionals based on the current environment, just like .Net's `IHostEnvironment` interface.
-+ Configuration value tracing:  If needed for troubleshooting or debugging, the configuration builder will also create 
-a full trace of all configuration values in the `_trace` property of the resulting configuration object.
-+ **Full IntelliSense**:  Version 3 of this package has had its TypeScript re-written and is now fully accurate.  Get 
-Intellisense on all your configuration data effortlessly.
+## TypeScript Support
+
+Adding configuration data sources automatically recalculates the final configuration type. See [this Wiki page](https://github.com/WJSoftware/wj-config/wiki/English__Theory__TypeScript-and-wj-config) for detailed information.
+
+> A few data source `addXXX()` methods cannot infer types, so explicit typing might be required.
+
+Read the list of tips at the end for a trick or two.
+
+## How To Use
+
+This configuration package can be used with any JavaScript/TypeScript runtime in existence so far, such as browsers like Chrome or Firefox, `Node`, `Bun` or `Deno`.
+
+>  Minimum NodeJS version: ![NodeJS Minimum Version](https://img.shields.io/node/v/wj-config?style=social)
+
+Start by writing a "base" JSON configuration file.  Add as many of the values that will be required, without regard of environment (pre-production, QA, production).  Don't worry about being correct for every environment, as that will be corrected easily with more data sources.
+
+```json
+{
+  "appId": "my-app",
+  "title": "My Application",
+  "version": "1.0",
+  "logging": {
+    "level": "verbose"
+  },
+  "api": {
+    "scheme": "https",
+    "basePath": "/api",
+    "users": {
+      "basePath": "/users"
+      "all": "",
+      "single": "/{id}",
+      "addresses": "/{id}/addresses"
+    },
+    "purchaseOrders": {
+      "basePath": "/pos",
+      "all": "",
+      "single": "/{id}",
+      "items": "/{id}/items"
+    }
+  },
+  ... // etc.
+}
+```
+
+> ℹ️ See [URL-Building Functions](#url-building-functions) for an explanation on how the `api` section of the config is used.
+
+In short:  Add any and every value you want configured in a tree of your own liking.  Much better than plain `.env` files for sure.
+
+Now create a `config.ts` module and import this base JSON file.  This action will also allow TypeScript to start inferring the final configuration object's shape:
+
+```ts
+// Base configuration:
+import baseConfig from './config.base.json' with { type: 'json' };
+// wj-config:
+import wjConfig from 'wj-config';
+
+const config = await wjConfig()
+  .addObject(baseConfig)
+  .build();
+
+export default config;
+```
+
+Examine `config`.  Your IDE's Intellisense should be accurately predicting the configuration's type (the JSON tree).
+
+Now we refine per-environment.
+
+### Per-Environment Configuration
+
+API servers change, keys change and several other things also change when moving an application between environments.  The base configuration is fixed with values that may need to be overridden depending on the environment.
+
+We can write "partial" configuration files with just the overriding values.  We can skip what doesn't change.  This is `config.production.json`:
+
+```json
+{
+  "logging": {
+    "level": "info"
+  }
+}
+```
+
+This example only needs to override one value in the `logging` section of the configuration.  Now let's add it.
+
+There are a few ways to add it.  The first one is simple but can be tedious, and is about adding the configs one by one while branching (using `if` or `switch`):
+
+```ts
+...
+import productionConfig from './config.production.json' with { type: 'json' };
+
+const builder = wjConfig()
+  .addObject(baseConfig)
+  ;
+
+if (/* Check environment here */) {
+  builder.addObject(prodConfig);
+}
+
+const config = await builder.build();
+
+export default config;
+```
+
+Doing this is painful.  There are better ways if we tell `wj-config` (or, the builder) about our defined environments:
+
+```ts
+import baseConfig from './config.base.json' with { type: 'json' };
+// Prod config
+import productionConfig from './config.production.json' with { type: 'json' };
+// Add more if needed for other environments
+import xxxConfig from './config.xxx.json' with { type: 'json' };
+import wjConfig, { buildEnvironment } from 'wj-config';
+
+const envs = [
+  "qa",
+  "preProduction",
+  "production"
+] as const;
+// Current environment in server projects usually come from process.env.NODE_ENV.
+// For browser environments, this can come from an imported module or an
+// `env` object defined globally.
+const env = buildEnvironment(envs, process.env.NODE_ENV);
+
+const config = await wjConfig()
+  .addObject(baseConfig)
+  // Tell the builder about the possible environments and the current one:
+  .includeEnvironment(env)
+  // Repeat these 2 lines for every additional environment
+  .addObject(productionConfig)
+  .forEnvironment('production')
+  .build();
+
+export default config;
+```
+
+Much better, but still painful.  There's a `addPerEnvironment()` builder method that can serve as shortcut if we can generalize the data source acquisition.  How?  Well, we could read files (in servers) or fetch (in browsers or servers) configuration JSON instead of statically importing JSON's.  This is also helpful in terms of performance because we can stop (statically) loading every environment configuration when we only need one:
+
+```ts
+import baseConfig from './config.base.json' with { type: 'json' };
+import wjConfig, { buildEnvironment } from 'wj-config';
+// For server environments; browsers should fetch instead.
+import loadConfigFile from './my-utils.ts';
+
+const envs = [
+  "qa",
+  "preProduction",
+  "production"
+] as const;
+const env = buildEnvironment(envs, process.env.NODE_ENV);
+
+const config = await wjConfig()
+  .addObject(baseConfig)
+  // Tell the builder about the possible environments and the current one:
+  .includeEnvironment(env)
+  // For servers we can read files:
+  .addPerEnvironment((b, e) => (b.addJson(loadConfigFile(`config.${e}.json`)), true))
+  // Or using fetched sources:
+  .addPerEnvironment((b, e) => (b.addFetched(`/config/config.${e}.json`, false), true))
+  .build();
+
+export default config;
+```
+
+#### What's Happening Here
+
+Because the builder knows the possible environments, its `addPerEnvironment()` method will invoke the provided function for every environment.  The first parameter is the builder object (`b`); the second one is the environment's name (`e`).  The invoked function should return `true` so the builder adds the configuration for that environment, or `false` to skip an environment.  The most compact syntax for this is the comma operator, as seen in the example.
+
+The builder's `addFetched()` method allows a Boolean value that basically tells the builder not to worry if the fetch operation fails, perhaps because we didn't write a JSON file for a particular environment (we don't _have_ to write configs for every environment, only for the ones that need data overridden).
+
+We recommend that `loadConfigFile` be programmed the same way:  Just return an empty object (`{}`) if a config file is missing.
+
+> ℹ️ There are more tips at the end of the README.
+
+### URL-Building Functions
+
+In browser applications (a web/Electron application), we have to configure URL's that fetch data, something basic in _enterprise_ applications.  Usually, the URL to fetch depends on the environment.  Maybe the domain (host) changes, maybe we want to fetch from localhost, or maybe the port number changes, etc.
+
+Because of all those changes is that we define URL's in config, and `config.base.json` does this in its `api` property.  It defines the RESTful API URL's for `users` and `purchaseOrders`.  We use what we've learned about per-environment overriding to account for this fact.  But there's more!
+
+The `wj-config` builder can be told to transform URL data to URL-building functions that can replace route values (usually entire URL segments) and URL-encode automatically.  They can also append query string value pairs as easily.
+
+```ts
+...
+const config = await wjConfig()
+  ...
+  // Also accepts and array of property names for more than one "API" section
+  .createUrlFunctions('api')
+  .build();
+```
+
+Before this change, `config.api.users.single` was returning `"/{id}"`.  Not good.  Now it returns a function, so we should instead do `config.api.users.single()`.  This returns `"/api/users/{id}"`.  If we do `config.api.users.single(() => 123)`, then we get `/api/users/123`.
+
+> ❓ Don´t like .Net-style route value syntax?  No problem.  It's configurable:  `.createUrlFunctions('api', /:([a-zA-Z_]\w*)/)`.  With this one, you can write `"/:id"` in the config JSON for `config.api.users.single` (and all others).
+
+We can add query pairs (a. k. a. search parameters):  Calling `config.api.users.all(undefined, { limit: 10 })` we get `"/api/users?limit=10`.
+
+We also get a `buildUrl()` method at each level:
+
++ `config.api.buildUrl()`
++ `config.api.users.buildUrl()`
++ `config.api.purchaseOrders.buildUrl()`
+
+These can be used for dynamic URL creation and have the same capabilities as the functions we've already covered.
+
+#### The Reserved Config Values
+
+There are 4 properties that are "reserved":
+
++ `basePath`:  Defines the segment or segments that will be present for every URL in the configuration (sub-)section; it inherits the parent's `basePath`.
++ `scheme`:  Tells the builder which URL scheme to use; remember to use it for web socket URL's.
++ `host`:  The host to use.  Server projects must be given a host; browser projects inherit the application's host.
++ `port`:  The port to use.  Only needed if not using the default scheme port.
+
+> ⚠️ For a configuration section to generate URL-building functions, there must be at least one of `basePath` or `host` property in its section or in a parent's section.
+
+### Overriding with Environment Variables
+
+Even though `wj-config` dislike `.env` files, it doesn't dislike the use of environment variables.  Passwords and sensitive data is usually passed around via environment variables, and the environment variables _can_ contribute to configuration.
+
+```ts
+...
+
+const config = await wjConfig()
+  ...
+  .addEnvironment(process.env)
+  .build();
+```
+
+The recommendation is to be added as last data source so it has the highest priority.
+
+#### How Environment Works
+
+Adding environment variables is tricky because we use a hierarchical configuration, not a plain key/value pair configuration.  To overcome this problem, we follow this (.Net-inherited) convention when creating variable names:
+
++ Variable names must start with a prefix (by default `OPT_`)
++ Branches are separated by 2 underscores
++ Values are automatically coerced to more primitive types
+
+As example, we could define the environment variable `OPT_db__password` with the value `myPassw0rd`.  This will end up in configuration as `config.db.password`.  The prefix is there (and eliminated upon consumption), and there are 2 underscores separating "db" from "password".  With these rules, we can override any value in the configuration tree.
+
+> ⚠️ Linux (and probably other) operating systems treat environment variable names as case-sensitive.  If we add the fact that TypeScript/JavaScript is also case-sensitive, always define environment variable names the way you want them to show up in code.
+
+## More Stuff
+
+Read the [wiki](https://github.com/WJSoftware/wj-config/wiki) for detailed information.
 
 ## Examples
 
@@ -50,335 +283,49 @@ explore them and to contribute.
 
 | Technology | wj-config Version | Technology Version | Development Port |
 | - | - | - | - |
-| ReactJS | v1.0.2 | ReactJS v18.2.0 | 3001 |
-| NodeJS Express | v1.0.2 | Express v4.16.1 | 3002 |
-| ReactJS | v1.1.0 | ReactJS v18.2.0 | 3003 |
-| NodeJS Console (CommonJS) | v2.0.0 | v18.1.0 |
-| NodeJS Console (ES Modules) | v2.0.0 | v18.1.0 |
-| NodeJS Express (CommonJS) | v2.0.0 | Express v4.16.1 | 3004 |
-| NodeJS Express (ES Modules) | v2.0.0 | Express v4.18.1 | 3005 |
-| ReactJS | v2.0.0 | v18.2.0 | 3006 |
-| VueJS | v2.0.0 | v3.2.45 | 3007 |
-| Deno | v2.0.0 | v1.29.1 |
-| Svelte | v2.0.0 | v3.54.0 | 3008 |
+| NodeJS Console | v3 | v26 |
+| NodeJS Express | v3 | v26, Express v5 | 3001 |
+| VueJS | v3 | v3.5 | 3002 |
 
 The repository contains the necessary `launch.json` file to run each of the examples in *Visual Studio Code*.
 
-## Quickstart
+## Tips
 
-1. Install the NPM package.
-2. Create your JSON configuration files (quickstart will assume you want per-environment configuration).
-3. Build your configuration object.
++ Importing JSON is easy, but not ideal.  The recommendation is to create a base config JSON file and import just this one.
++ Define as many of the configuration properties as possible in the base config JSON file, even if with wrong values.  This is a great way to ensure TypeScript knows about the properties as soon as possible.
++ When conditioning a data source with `.forEnvironment()`, `.when()`, `.whenAllTraits()` or `.whenAnyTrait()` prefer the function overload of the `.addXXX()` function to avoid loading/calculating a data source in case it doesn't qualify.
++ There's no need to write a configuration file/source for every environment; only do so for the ones that need a value overridden.
++ Do type the environment (`process.env` or equivalent) because other developers can see the type and know which values are expected from the environment:
+    ```ts
+    // Say, the chosen prefix is "APP_":
+    type EnvConfig = {
+      'APP_db__username': string;
+      'APP_db__password': string;
+    }
 
-### 1. Install the NPM Package
-
-```bash
-npm install wj-config
-```
-
-### 2. Create your JSON Configuration Files
-
-Create a JSON file to be your main configuration file and name it, say `config.json`.  For **web projects** you have 
-two choices:
-
-1. Include this file under the `/src` folder, in which case you later `import` it.
-2. Include it in the `/public` or `/static` folder, in which case you later `fetch` it.
-
-For **NodeJS** you import or load using the `fs` module.
-
-Example configuration JSON:
-
-```json
-{
-    "app": {
-        "title": "My Awesome App",
-        "system": "awe-app",
-        "id": "awe-app-appshell"
-    },
-    "logging": {
-        "minLevel": "information"
-    },
-    "ws": {
-        "defaultTimeout": 30,
-        "gateway": {
-            "rootPath": "/api/v1",
-            "login": "/login",
-            "catalogue": {
-                "rootPath": "/cat",
-                "getAll": "",
-                "single": "/{catId}"
-            }
+    const config = await wjConfig()
+      ...
+      .addEnvironment(process.env as EnvConfig, 'APP_')
+      .build();
+    ```
++ Data sources are processed in order of appearance, meaning the last one has the highest priority.
++ It is customary to give the highest priority to the environment variables, so it should be added last.
++ When tracing, always name data sources using `.name()` for easy interpretation of the trace.  Some data sources generate good-enough names; others don't.
++ API configuration values like timeouts can be intermixed in sections converted to URL functions:  Properties with non-string values and properties whose name starts with underscore (`_`) are never converted to a function.  Also, even string properties on sections without `basePath` or `host` (or a parent with those) are never converted to functions.  Here, `prefs` is all data, no functions and functions start at `config.api.u`:
+    ```json
+    {
+      ...
+      "api": {
+        "prefs": {
+          "timeout": 500,
+          "retryCount": 2,
+          "spinnerText": "Loading, please wait..."
+        },
+        "u": {
+          "basePath": "/api",
+          "users": { ... },
+          "purchaseOrders": { ... }
         }
+      }
     }
-}
-```
-
-> [!NOTE]
-> The `ws` section is special.  See [URL-Building Functions](https://github.com/WJSoftware/wj-config/wiki/English__Theory__URL-Building-Functions)
-> in the **Wiki** for the details.
-
-Now write per-environment JSON files.  Example for development (would be named `config.Development.json`):
-
-```json
-{
-    "logging": {
-        "minLevel": "debug"
-    }
-}
-```
-
-Yes, you only write the overrides, the values that change for the environment.  All other configuration values will also 
-be available, but is not necessary to repeat them:  DRY configuration.
-
-### 3. Build Your Configuration Object
-
-Create a module of yours called `config.js` or whatever pleases you.  Obtain the environment name, load the 2 JSON 
-files and build the configuration object.  This is generally speaking.
-
-There are two styles available:  The *classic* style leaves to you, the programmer, the responsibility of figuring out 
-a way to select the correct per-environment data source.  The *conditional* style leaves the decision to the 
-configuration builder.  Pick whichever pleases you, but know that the latter is safer.
-
-From now on, any code samples that call the `loadJsonFile()` function are referring to this function:
-
-```js
-function loadJsonFile(fileName, isRequired) {
-    const fileExists = fs.existsSync(fileName);
-    if (fileExists) {
-        const data = fs.readFileSync(fileName);
-        return JSON.parse(data);
-    }
-    else if (isRequired) {
-        throw new Error(`Configuration file ${fileName} is required but was not found.`);
-    }
-    // Return an empty object.
-    return {};
-};
-```
-
-If you don't like it, feel free to write your own.  I wrote this before I knew of the existence of the `fs/promises` 
-module.  If you write one yourself using async `fs`, please pull request and share the love. 😁😎
-
-#### Classic Style
-
-##### NodeJS ES Modules (Recommended)
-
-```ts
-import wjConfig, { buildEnvironment, type EnvironmentName } from 'wj-config';
-import mainConfig from "./config.json" assert {type: 'json'}; // Importing data is a thing in NodeJS.
-
-// Obtain an environment object ahead of time to help setting configuration up.
-const environments = ['Test', 'Staging', 'Production'] as const;
-const env = buildEnvironment(environments, process.env.NODE_ENV as EnvironmentName<typeof environments>);
-
-const configPromise = wjConfig()
-    .addObject(mainConfig) // Main configuration JSON file.
-    .name('Main') // Give data sources a meaningful name for value tracing purposes.
-    .addObject(loadJsonFile(`./config.${env.current.name}.json`)) // The developer is deciding by using a file name tactic.
-    .name(env.current.name)
-    .addEnvironment(process.env) // Adds a data source that reads the environment variables in process.env.
-    .includeEnvironment(env) // So the final configuration object has the environment property.
-    .createUrlFunctions('ws') // So the final configuration object will contain URL builder functions.
-    .build(env.isDevelopment()); // Only trace configuration values in the Development environment.
-
-// This is a top-level await:
-export default await configPromise; // The build() function is asynchronous, so await its promise and export the result.
-```
-
-The calls to `addEnvironment()`, `includeEnvironment()` and `createUrlFunctions()` are not mandatory, they are just 
-customary.  Typically, you also want to include the environment variables, have the `environment` object and also make 
-use of [URL-Building Functions](https://github.com/WJSoftware/wj-config/wiki/English__Theory__URL-Building-Functions).
-
-##### NodeJS CommonJS Modules (If You Must)
-
-```js
-// Export the result of an IIFE, which will be a promise to return the configuration object.  This means that code in 
-// need for the configuration object will have to execute inside async functions to be able to await, or wrap the 
-// whole thing within a call to .then(), like in one of the examples provided in this project's repository.
-// This is why CommonJS is discouraged.  It makes things more complex.
-module.exports = (async function () {
-    const { default: wjConfig, buildEnvironment } = await import('wj-config');
-    const environments = ['Test', 'Staging', 'Production'];
-    const env = buildEnvironment(environments, process.env.NODE_ENV);
-    return wjConfig()
-        .addObject(loadJsonFile('./config.json', true))
-        .name('Main')
-        .addObject(loadJsonFile(`./config.${env.current.name}.json`))
-        .name(env.current.name)
-        .addEnvironment(process.env)
-        .includeEnvironment(env)
-        .createUrlFunctions('ws')
-        .build(env.isDevelopment());
-})();
-```
-
-##### Web Projects
-
-> [!IMPORTANT]
-> If your project is a React project created with *Create React App*, the recommendation is to eject or use the 
-> `@craco/craco` package (or similar one) in order to configure webpack to allow top-level awaits.  You can read the 
-> details in the [Top Level Await](https://github.com/WJSoftware/wj-config/wiki/English__JavaScript-Concepts__Top-Level-Await) 
-> section in the **Wiki**.  It can also work without top-level awaits, but in all honesty, I don't like it.  The 
-> **Wiki** also explains how to achieve this for Vite projects (Vue, Svelte, React, etc.).
-
-```ts
-import wjConfig, { buildEnvironment, type EnvironmentName } from 'wj-config';
-import mainConfig from './config.json'; // One may import data like this, or fetch it.
-
-const environments = ['Test', 'Staging', 'Production'] as const;
-const env = buildEnvironment(environments, window.env.REACT_ENVIRONMENT as EnvironmentName<typeof environments>);
-const configPromise = wjConfig()
-    .addObject(mainConfig)
-    .name('Main') // Give data sources a meaningful name for value tracing purposes.
-    .addFetched(`/config.${env.current.name}.json`, false) // Fetch the JSON from the /public folder.
-    .name(env.current.name)
-    .addEnvironment(window.env, 'REACT_APP_') // Adds a data source that reads the environment variables in window.env.
-    .includeEnvironment(env) // So the final configuration object has the environment property.
-    .createUrlFunctions('ws') // So the final configuration object will contain URL builder functions.
-    .build(env.isDevelopment()); // Only trace configuration values in the Development environment.
-
-export default await configPromise;
-```
-
----
-
-Ok, now go ahead and consume your configuration object anywhere you need it.
-
-### NodeJS ES Modules
-
-```javascript
-import config from './config.js';
-
-console.log(config.app.title);
-```
-
-### NodeJS CommonJS Modules
-
-```javascript
-const configPromise = require('./config.js');
-
-configPromise.then(config => {
-    console.log(config.app.title);
-});
-```
-
-### Web Projects
-
-```javascript
-import config from './config';
-
-console.log(config.app.title);
-```
-
-### Conditional Style
-
-> Since **v2.0.0**
-
-There are two possible ways to do conditional style per-environment configuration.  The shortest first using the 
-**Web Projects** sample:
-
-```ts
-import wjConfig, { buildEnvironment, type EnvironmentName } from 'wj-config';
-import mainConfig from './config.json';
-
-const environments = ['Test', 'Staging', 'Production'] as const;
-const env = buildEnvironment(environments, window.env.REACT_ENVIRONMENT as EnvironmentName<typeof environments>);
-const config = wjConfig()
-    .addObject(mainConfig)
-    .name('Main')
-    .includeEnvironment(env)
-    .addPerEnvironment((b, envName) => b.addFetched(`/config.${envName}.json`, false))
-    .addEnvironment(window.env, 'REACT_APP_')
-    .createUrlFunctions('ws')
-    .build(env.isDevelopment());
-
-export default await config;
-```
-
-It looks almost identical to the classic.  This one has a few advantages:
-
-1. Covers all possible environments.
-2. Helps you avoid typos.
-3. Makes sure there's at least one data source per defined environment.
-
-This conditional style requires the call to `includeEnvironment()` and to be made *before* calling 
-`addPerEnvironment()`.  Make sure you define your environment names when creating the environment object:
-
-```ts
-const environments = ['myDev', 'myTest', 'myProd'] as const;
-const env = buildEnvironment(environments, window.env.REACT_ENVIRONMENT as EnvironmentName<typeof environments>);
-```
-
-This way `addPerEnvironment()` knows your environment names.
-
-The longer way of the conditional style looks like this:
-
-```ts
-import wjConfig, { buildEnvironment, type EnvironmentName } from 'wj-config';
-import mainConfig from './config.json';
-
-const environments = [
-    'Development',
-    'PreProduction',
-    'Production'
-] as const;
-const env = buildEnvironment(environments, window.env.REACT_ENVIRONMENT as EnvironmentName<typeof environments>);
-const config = wjConfig()
-    .addObject(mainConfig)
-    .name('Main')
-    .addFetched(`/config.Development.json`, false)
-    .forEnvironment('Development')
-    .addFetched(`/config.PreProduction.json`, false)
-    .forEnvironment('PreProduction')
-    .addFetched(`/config.Production.json`, false)
-    .forEnvironment('Production')
-    .addEnvironment(window.env, 'REACT_APP_')
-    .includeEnvironment(env)
-    .createUrlFunctions('ws')
-    .build(env.isDevelopment());
-
-export default await config;
-```
-
-This one has advantages 2 and 3 above, plus allows for the possiblity of having completely different data source types 
-per environment.  Furthermore, this allows you to add more environment-specific data sources if, for example, a 
-particular environment requires 2 or more data sources.  95% of the time you'll need the short one only.
-
-> [!NOTE]
-> This "long" version can be mixed with the "short" version, if you so desire.
-
-This works in **NodeJS** too.  There is a performance catch, though:  If in NodeJS you use `loadJsonFile()` with the 
-`addObject()` data source function, you'll be reading all per-environment configuration files, even the unqualified 
-ones.  To avoid this performance hit, pass a function to `addObject()` that, in turn, calls `loadJsonFile()`:
-
-```ts
-import wjConfig, { buildEnvironment, EnvironmentName } from 'wj-config';
-import mainConfig from "./config.json" assert {type: 'json'};
-
-const environments = ['Test', 'Staging', 'Production'] as const;
-const env = buildEnvironment(environments, process.env.NODE_ENV as EnvironmentName<typeof environments>);
-
-const config = wjConfig()
-    .addObject(mainConfig)
-    .name('Main')
-    .includeEnvironment(env)
-    // Using a function that calls loadJsonFile() instead of calling loadJsonFile directly.
-    .addPerEnvironment((b, envName) => b.addObject(() => loadJsonFile(`./config.${envName}.json`)))
-    .addEnvironment(process.env)
-    .createUrlFunctions('ws')
-    .build(env.isDevelopment());
-
-export default await config;
-```
-
-Now you know how to do per-environment configuration in the *classic* and *conditional* styles.  Pick your poison.
-
-## Documentation
-
-This README was already too long, so all documentation has been re-written and placed in this repository's 
-[wiki](https://github.com/WJSoftware/wj-config/wiki).  It is in English only for now.
-
-Be sure to stop by because this not-so-quick start tutorial only scratched the surface of what is possible with 
-**wj-config**.
-
-Enjoy!
+    ```
