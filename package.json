@@ -42,12 +42,36 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./logo/16": {
+      "types": "./dist/logo/logo.d.ts",
+      "default": "./dist/logo/logo-16.svg"
+    },
+    "./logo/32": {
+      "types": "./dist/logo/logo.d.ts",
+      "default": "./dist/logo/logo-32.svg"
+    },
+    "./logo/48": {
+      "types": "./dist/logo/logo.d.ts",
+      "default": "./dist/logo/logo-48.svg"
+    },
+    "./logo/64": {
+      "types": "./dist/logo/logo.d.ts",
+      "default": "./dist/logo/logo-64.svg"
+    },
+    "./logo/128": {
+      "types": "./dist/logo/logo.d.ts",
+      "default": "./dist/logo/logo-128.svg"
+    },
+    "./logo/512": {
+      "types": "./dist/logo/logo.d.ts",
+      "default": "./dist/logo/logo-512.svg"
     }
   },
   "scripts": {
     "clean": "rimraf dist",
     "check": "tsc --noEmit",
-    "build": "npm run check && npm run clean && vite build && publint",
+    "build": "npm run check && npm run clean && vite build && pwsh -File ./post-build.ps1 && publint",
     "test": "vitest run",
     "test:watch": "vitest"
   },
