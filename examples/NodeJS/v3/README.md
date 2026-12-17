@@ -8,7 +8,7 @@ One of those other things that is worth mentioning is the helpful URL-building f
 
 The requirement is to set up the current environment name (PreProduction or Production) and the environment traits in the NodeJS environment object, `process.env`.  Do it any way you wish, but if you're using Visual Studio Code, the example is prepared to be run:  Run the debug configuration named **Launch NodeJS Example v3**.
 
-The entire application has been written in TypeScript (who does JavaScript nowadays anyway) and therefore requires a modern NodeJS version capable of running TypeScript directly, such as Node v24 or better.
+The entire application has been written in TypeScript and therefore requires a modern NodeJS version capable of running TypeScript directly, such as Node v24 or better.
 
 ### Environment Variables
 

@@ -17,8 +17,8 @@
 						}
 					],
 					"background": {
-						"beginsPattern": "^> vite",
-						"endsPattern": "press h to show help"
+						"beginsPattern": "VITE v8",
+						"endsPattern": "to show help"
 					}
 				}
 			],
