@@ -1,0 +1,12 @@
+{
+    "api": {
+        "options": {
+            "flags": {
+                "mimeType": "image/svg+xml"
+            }
+        },
+        "flags": {
+            "flag": "/{countryCode}.svg"
+        }
+    }
+}

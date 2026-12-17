@@ -1,8 +1,0 @@
-{
-    "appSettings": {
-        "port": 3004
-    },
-    "logging": {
-        "minLevel": "debug"
-    }
-}

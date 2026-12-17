@@ -1,0 +1,13 @@
+{
+    "api": {
+        "options": {
+            "flags": {
+                "mimeType": "image/png",
+                "size": "64x48"
+            }
+        },
+        "flags": {
+            "flag": "/{size}/{countryCode}.png"
+        }
+    }
+}

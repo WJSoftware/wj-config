@@ -1,0 +1,34 @@
+{
+    "appSettings": {
+        "id": "wj-config-api",
+        "title": "NodeJS Express with WJ-Config",
+        "port": 80
+    },
+    "logging": {
+        "rootNamespace": "express-wj-config",
+        "minLevel": "information"
+    },
+    "api": {
+        "options": {
+            "mockaroo": {
+                "key": "a53dac10"
+            }
+        },
+        "mockaroo": {
+            "host": "my.api.mockaroo.com",
+            "scheme": "https",
+            "person": {
+                "all": "/people.json"
+            }
+        },
+        "flags": {
+            "host": "flagcdn.com",
+            "scheme": "https"
+        },
+        "countries": {
+            "host": "countries.dev",
+            "scheme": "https",
+            "all": "/countries"
+        }
+    }
+}
