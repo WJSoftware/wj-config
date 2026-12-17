@@ -1,4 +1,4 @@
-<img src="./logo/logo-128.svg" alt="wj-config" />
+<img src="./src/logo/logo-128.svg" alt="wj-config" />
 
 # wj-config
 

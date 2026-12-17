@@ -1,0 +1,13 @@
+:root {
+  --wj-background-start: #112b49;
+  --wj-background-end: #07111f;
+  --wj-mark-start: #39d8ff;
+  --wj-mark-middle: #4b8cff;
+  --wj-mark-end: #a66bff;
+  --wj-stream-primary: #65e5ff;
+  --wj-stream-secondary: #5eb8ff;
+  --wj-stream-tertiary: #be85ff;
+  --wj-source-secondary: #75b6ff;
+  --wj-source-tertiary: #c08cff;
+  --wj-highlight: #ffffff;
+}
