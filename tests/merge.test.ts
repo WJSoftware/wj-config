@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { forEachProperty } from '../src/helpers.js';
 import merge from '../src/merge.js';
-import type { ConfigurationNode } from '../src/wj-config.js';
+import type { ConfigurationNode } from '../src/types.js';
 
 describe('merge', () => {
     const testValidationArg1Fn = (arg: ConfigurationNode[]) => {

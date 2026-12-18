@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { forEachProperty, isConfigNode } from '../src/helpers.js';
 import makeWsUrlFunctions from '../src/makeWsUrlFunctions.js';
-import { BuildUrlFn, RouteReplacementArg, UrlBuilderFn } from '../src/wj-config.js';
+import { defaultRouteValuesRegExp } from '../src/builders/BuilderImpl.js';
+import type { RouteReplacementArg, UrlBuilderFn } from '../src/types.js';
 
 const propertyInHierarchy = (
     obj: Record<string, any>,
@@ -25,7 +26,7 @@ const propertyInHierarchy = (
 describe('makeWsUrlFunctions', () => {
     const incorrectTypeTestFn = (obj: Record<string, any>, shouldThrow: boolean) => {
         // Act.
-        const act = () => makeWsUrlFunctions(obj, /.*/, false);
+        const act = () => makeWsUrlFunctions(obj, defaultRouteValuesRegExp, false);
 
         // Assert.
         if (shouldThrow) {
@@ -43,7 +44,7 @@ describe('makeWsUrlFunctions', () => {
     it('Should throw an error if given a non-object.', () => incorrectTypeTestFn(123, true));
     const hasBuildUrlTestFn = (config: Record<string, any>, expectedResult: Record<string, any>) => {
         // Act.
-        makeWsUrlFunctions(config, /.*/, false);
+        makeWsUrlFunctions(config, defaultRouteValuesRegExp, false);
 
         // Assert.
         const pih = propertyInHierarchy(config, 'buildUrl');
@@ -301,7 +302,7 @@ describe('makeWsUrlFunctions', () => {
                     }
                 }
             };
-            makeWsUrlFunctions(config, /\{(\w+)\}/g, false);
+            makeWsUrlFunctions(config, defaultRouteValuesRegExp, false);
 
             // Act.
             const url = (config.ws.gateway.security.users.get as unknown as UrlBuilderFn)(routeValues);
@@ -313,5 +314,26 @@ describe('makeWsUrlFunctions', () => {
         it('Should build a URL with replaceable route values replaced if a replacement object is provided.', () => routeReplacementTestFn({ id: 123 }, '/api/sec/users/123'));
         it('Should build a URL with replaceable route values replaced if a replacement function is provided.', () => routeReplacementTestFn(n => 456, '/api/sec/users/456'));
         it('Should build a URL with replaceable route values replaced if a replacement array is provided.', () => routeReplacementTestFn([789], '/api/sec/users/789'));
+        it('Should consume the array values in sequential order if a replacement array is provided.', () => {
+            // Arrange.
+            const config = {
+                gateway: {
+                    rootPath: '/api',
+                    tool: {
+                        rootPath: '/tool-{type}',
+                        get: '/{id}'
+                    }
+                }
+            }
+            const routeValues = ['abc', 456];
+            const expectedResult = '/api/tool-abc/456';
+            makeWsUrlFunctions(config, defaultRouteValuesRegExp, false);
+
+            // Act.
+            const url = (config.gateway.tool.get as unknown as UrlBuilderFn)(routeValues);
+
+            // Assert.
+            expect(url).toBe(expectedResult);
+        });
     });
 });

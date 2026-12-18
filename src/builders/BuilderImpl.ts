@@ -15,6 +15,8 @@ interface IDataSourceDef {
 
 type PostMergeFn = (config: any) => any;
 
+export const defaultRouteValuesRegExp = /\{(\w+)\}/g;
+
 export class BuilderImpl {
     /**
      * Collection of data sources added to the builder.
@@ -79,7 +81,7 @@ export class BuilderImpl {
         }
         this.#urlData = {
             wsPropertyNames: propNames! as string[],
-            routeValuesRegExp: routeValuesRegExp ?? /\{(\w+)\}/g
+            routeValuesRegExp: routeValuesRegExp ?? defaultRouteValuesRegExp
         };
     }
 

@@ -1,8 +1,6 @@
 import { forEachProperty, isArray, isConfigNode } from "./helpers.js";
 import type { ConfigurationNode, QueryStringArg, RouteReplacementArg, RouteValuesFn, UrlNode, UrlRoot } from "./types.js";
 
-const noop = (x?: any) => '';
-
 const rootPathFn = '_rootPath';
 const rootUrlObjectProps = ['host', 'rootPath'];
 const rootUrlObjectPropsForBrowser = ['host', 'rootPath', 'scheme', 'port'];
@@ -27,11 +25,11 @@ function buildUrlImpl(
             routeValuesFn = n => routeValues[n];
         }
     }
-    const rp = (this[rootPathFn] ?? noop)();
+    const rp = this[rootPathFn]?.() ?? '';
     let url = `${rp}${(path ?? '')}`;
     // Replace any replaceable route values.
     if (routeRegex && routeValuesFn && routeRegex.test(url)) {
-        url = url.replace(routeRegex, (m, g1) => encodeURIComponent((routeValuesFn ?? noop)(g1)));
+        url = url.replace(routeRegex, (m, g1) => encodeURIComponent(routeValuesFn?.(g1) ?? ''));
     }
     // Add query string values, if provided.
     if (queryString) {
@@ -88,7 +86,7 @@ function parentRootPath(this: UrlRoot, isBrowser: boolean) {
  * @returns The relative, absolute or full URL built by appending path information to the parent's generated URL.
  */
 function pathRootPath(this: UrlNode, parent: UrlNode) {
-    const rp = (parent[rootPathFn] ?? noop)();
+    const rp = parent[rootPathFn]?.() ?? '';
     return `${rp}${(this.rootPath ?? '')}`;
 }
 
@@ -144,7 +142,7 @@ function makeWsUrlFunctions(ws: UrlRoot | ConfigurationNode, routeValuesRegExp: 
         const sc = shouldConvert(key);
         if (sc && canServeAsParent && typeof value === 'string') {
             (ws as UrlNode)[key] = function (routeValues?: RouteReplacementArg, queryString?: QueryStringArg) {
-                return (ws.buildUrl ?? noop)(value, routeValues, queryString);
+                return ws.buildUrl?.(value, routeValues, queryString) ?? '';
             };
         }
         else if (sc && isConfigNode(value)) {
