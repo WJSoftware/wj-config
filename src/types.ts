@@ -250,7 +250,7 @@ export interface IBuilder<T extends Record<string, any> = {}> {
     includeEnvironment<TEnvironments extends string, TEnvironmentKey extends string = "environment">(
         env: IEnvironment<TEnvironments>,
         propertyName?: TEnvironmentKey
-    ): IEnvAwareBuilder<TEnvironments, Omit<T, TEnvironmentKey> & IncludeEnvironment<TEnvironments, TEnvironmentKey>>;
+    ): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, Omit<T, TEnvironmentKey> & IncludeEnvironment<TEnvironments, TEnvironmentKey>>;
     /**
      * Creates URL functions in the final configuration object for URL's defined according to the wj-config standard.
      * @param wsPropertyNames Optional list of property names whose values are expected to be objects that contain 
@@ -341,19 +341,19 @@ export interface IBuilder<T extends Record<string, any> = {}> {
     postMerge<U extends Record<string, any> = T>(fn: (config: T) => U | Promise<U>): IBuilder<U>;
 }
 
-export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record<string, any> = {}> {
+export interface IEnvAwareBuilder<TEnvironments extends string, TEnvironmentKey extends string, T extends Record<string, any> = {}> {
     /**
      * Adds the provided data source to the collection of data sources that will be used to build the 
      * configuration object.
      * @param dataSource The data source to include.
      */
-    add<NewT extends Record<string, any>>(dataSource: IDataSource<NewT>): IEnvAwareBuilder<TEnvironments, MergeResult<T, NewT>>;
+    add<NewT extends Record<string, any>>(dataSource: IDataSource<NewT>): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, NewT>>;
     /**
      * Adds the specified object to the collection of data sources that will be used to build the configuration object.
      * @param obj Data object to include as part of the final configuration data, or a function that returns said 
      * object.
      */
-    addObject<NewT extends Record<string, any>>(obj: NewT | (() => Promise<NewT>)): IEnvAwareBuilder<TEnvironments, MergeResult<T, NewT>>;
+    addObject<NewT extends Record<string, any>>(obj: NewT | (() => Promise<NewT>)): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, NewT>>;
     /**
      * Adds the specified dictionary to the collection of data sources that will be used to build the configuration 
      * object.
@@ -364,7 +364,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * prefix is always removed after the dictionary is processed.  If no prefix is provided, then all dictionary 
      * entries will contribute to the configuration data.
      */
-    addDictionary<TDic extends Record<string, ConfigurationValue>, TSep extends string = ':'>(dictionary: Record<string, ConfigurationValue> | (() => Promise<Record<string, ConfigurationValue>>), hierarchySeparator?: string, prefix?: string): IEnvAwareBuilder<TEnvironments, MergeResult<T, InflateDictionary<TDic, TSep>>>;
+    addDictionary<TDic extends Record<string, ConfigurationValue>, TSep extends string = ':'>(dictionary: Record<string, ConfigurationValue> | (() => Promise<Record<string, ConfigurationValue>>), hierarchySeparator?: string, prefix?: string): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, InflateDictionary<TDic, TSep>>>;
     /**
      * Adds the specified dictionary to the collection of data sources that will be used to build the configuration 
      * object.
@@ -374,7 +374,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * @param predicate Optional predicate function that is called for every property in the dictionary.  Only when 
      * the return value of the predicate is true the property is included in configuration.
      */
-    addDictionary<TDic extends Record<string, ConfigurationValue>, TSep extends string = ':'>(dictionary: Record<string, ConfigurationValue> | (() => Promise<Record<string, ConfigurationValue>>), hierarchySeparator?: string, predicate?: Predicate<string | number>): IEnvAwareBuilder<TEnvironments, MergeResult<T, InflateDictionary<TDic, TSep>>>;
+    addDictionary<TDic extends Record<string, ConfigurationValue>, TSep extends string = ':'>(dictionary: Record<string, ConfigurationValue> | (() => Promise<Record<string, ConfigurationValue>>), hierarchySeparator?: string, predicate?: Predicate<string | number>): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, InflateDictionary<TDic, TSep>>>;
     /**
      * Adds the qualifying environment variables to the collection of data sources that will be used to build the 
      * configuration object.
@@ -384,7 +384,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * prefix is always removed after processing.  To avoid exposing non-application data as configuration, a prefix 
      * is always used.  If none is specified, the default prefix is OPT_.
      */
-    addEnvironment<TDic extends Record<string, ConfigurationValue>, TPrefix extends string = 'OPT_'>(env: TDic | (() => Promise<TDic>), prefix?: TPrefix): IEnvAwareBuilder<TEnvironments, MergeResult<T, InflateDictionary<TDic, '__', TPrefix>>>;
+    addEnvironment<TDic extends Record<string, ConfigurationValue>, TPrefix extends string = 'OPT_'>(env: TDic | (() => Promise<TDic>), prefix?: TPrefix): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, InflateDictionary<TDic, '__', TPrefix>>>;
     /**
      * Adds a fetch operation to the collection of data sources that will be used to build the configuration object.
      * @param url URL to fetch.
@@ -392,7 +392,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * @param init Optional fetch init data.  Refer to the fecth() documentation for information.
      * @param processFn Optional processing function that must return the configuration data as an object.
      */
-    addFetched<NewT extends {}>(url: URL | (() => Promise<URL>), required?: boolean, init?: RequestInit, processFn?: ProcessFetchResponse<NewT>): IEnvAwareBuilder<TEnvironments, MergeResult<T, NewT>>;
+    addFetched<NewT extends {}>(url: URL | (() => Promise<URL>), required?: boolean, init?: RequestInit, processFn?: ProcessFetchResponse<NewT>): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, NewT>>;
     /**
      * Adds a fetch operation to the collection of data sources that will be used to build the configuration 
      * object.
@@ -401,7 +401,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * @param init Optional fetch init data.  Refer to the fecth() documentation for information.
      * @param processFn Optional processing function that must return the configuration data as an object.
      */
-    addFetched<NewT extends {}>(request: RequestInfo | (() => Promise<RequestInfo>), required?: boolean, init?: RequestInit, processFn?: ProcessFetchResponse<NewT>): IEnvAwareBuilder<TEnvironments, MergeResult<T, NewT>>;
+    addFetched<NewT extends {}>(request: RequestInfo | (() => Promise<RequestInfo>), required?: boolean, init?: RequestInit, processFn?: ProcessFetchResponse<NewT>): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, NewT>>;
     /**
      * Adds the specified JSON string to the collection of data sources that will be used to build the 
      * configuration object.
@@ -409,25 +409,25 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * @param jsonParser Optional JSON parser.  If not specified, the built-in JSON object will be used.
      * @param reviver Optional reviver function.  For more information see the JSON.parse() documentation.
      */
-    addJson<NewT extends {}>(json: string | (() => Promise<string>), jsonParser?: IJsonParser<NewT>, reviver?: (this: any, key: string, value: any) => any): IEnvAwareBuilder<TEnvironments, MergeResult<T, NewT>>;
+    addJson<NewT extends {}>(json: string | (() => Promise<string>), jsonParser?: IJsonParser<NewT>, reviver?: (this: any, key: string, value: any) => any): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, NewT>>;
     /**
      * Adds a single value to the collection of data sources that will be used to build the configuration object.
      * @param path Key comprised of names that determine the hierarchy of the value.
      * @param value Value of the property.
      * @param hierarchySeparator Optional hierarchy separator.  If not specified, colon (:) is assumed.
      */
-    addSingleValue<TKey extends string, TValue extends ConfigurationValue, TSep extends string = ':'>(path: TKey, value?: TValue, hierarchySeparator?: TSep): IEnvAwareBuilder<TEnvironments, MergeResult<T, InflateKey<TKey, TValue, TSep>>>;
+    addSingleValue<TKey extends string, TValue extends ConfigurationValue, TSep extends string = ':'>(path: TKey, value?: TValue, hierarchySeparator?: TSep): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, InflateKey<TKey, TValue, TSep>>>;
     /**
      * Adds a single value to the collection of data sources that will be used to build the configuration object.
      * @param dataFn Function that returns the [key, value] tuple that needs to be added.
      * @param hierarchySeparator Optional hierarchy separator.  If not specified, colon (:) is assumed.
      */
-    addSingleValue<TKey extends string, TValue extends ConfigurationValue, TSep extends string = ':'>(dataFn: () => Promise<readonly [TKey, TValue]>, hierarchySeparator?: TSep): IEnvAwareBuilder<TEnvironments, MergeResult<T, InflateKey<TKey, TValue, TSep>>>;
+    addSingleValue<TKey extends string, TValue extends ConfigurationValue, TSep extends string = ':'>(dataFn: () => Promise<readonly [TKey, TValue]>, hierarchySeparator?: TSep): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, InflateKey<TKey, TValue, TSep>>>;
     /**
      * Sets the data source name of the last data source added to the builder.
      * @param name Name for the data source.
      */
-    name(name: string): IEnvAwareBuilder<TEnvironments, T>;
+    name(name: string): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, T>;
     /**
      * Special function that allows the developer the opportunity to add one data source per defined environment.
      * 
@@ -437,7 +437,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * @param addDs Function that is meant to add a single data source of any type that is associated to the 
      * provided environment name.
      */
-    addPerEnvironment<NewT extends Record<string, any> = {}>(addDs: (builder: IEnvAwareBuilder<TEnvironments, T>, envName: TEnvironments) => boolean | string): IEnvAwareBuilder<TEnvironments, MergeResult<T, NewT>>;
+    addPerEnvironment<NewT extends Record<string, any> = {}>(addDs: (builder: IEnvAwareBuilder<TEnvironments, TEnvironmentKey, T>, envName: TEnvironments) => boolean | string): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, NewT>>;
     /**
      * Makes the last-added data source conditionally inclusive.
      * @param predicate Predicate function that is run whenever the build function runs.  If the predicate returns 
@@ -445,7 +445,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * @param dataSourceName Optional data source name.  Provided to simplify the build chain and is merely a 
      * shortcut to include a call to the name() function.  Equivalent to when().name().
      */
-    when(predicate: Predicate<IEnvironment<TEnvironments> | undefined>, dataSourceName?: string): IEnvAwareBuilder<TEnvironments, T>;
+    when(predicate: Predicate<IEnvironment<TEnvironments> | undefined>, dataSourceName?: string): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, T>;
     /**
      * Makes the last-added data source conditionally included only if the current environment possesses all of 
      * the listed traits.
@@ -453,7 +453,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * @param dataSourceName Optional data source name.  Provided to simplify the build chain and is merely a 
      * shortcut to include a call to the name() function.  Equivalent to whenAllTraits().name().
      */
-    whenAllTraits(traits: Traits, dataSourceName?: string): IEnvAwareBuilder<TEnvironments, T>;
+    whenAllTraits(traits: Traits, dataSourceName?: string): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, T>;
     /**
      * Makes the last-added data source conditionally included if the current environment possesses any of the 
      * listed traits.  Only one coincidence is necessary.
@@ -462,7 +462,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * @param dataSourceName Optional data source name.  Provided to simplify the build chain and is merely a 
      * shortcut to include a call to the name() function.  Equivalent to whenAnyTrait().name().
      */
-    whenAnyTrait(traits: Traits, dataSourceName?: string): IEnvAwareBuilder<TEnvironments, T>;
+    whenAnyTrait(traits: Traits, dataSourceName?: string): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, T>;
     /**
      * Makes the last-added data source conditionally included if the current environment's name is equal to the 
      * provided environment name.
@@ -470,7 +470,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * @param dataSourceName Optional data source name.  Provided to simplify the build chain and is 
      * merely a shortcut to include a call to the name() function.
      */
-    forEnvironment(envName: TEnvironments, dataSourceName?: string): IEnvAwareBuilder<TEnvironments, T>;
+    forEnvironment(envName: TEnvironments, dataSourceName?: string): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, T>;
     /**
      * Creates URL functions in the final configuration object for URL's defined according to the wj-config standard.
      * @param wsPropertyNames Optional list of property names whose values are expected to be objects that contain 
@@ -480,7 +480,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * provided, then the default regular expression will match route values of the form {<route value name>}, such as 
      * {code} or {id}.
      */
-    createUrlFunctions<TUrl extends keyof T>(wsPropertyNames: TUrl | TUrl[], routeValueRegExp?: RegExp): IEnvAwareBuilder<TEnvironments, Omit<T, TUrl> & UrlBuilderSectionWithCheck<T, TUrl>>;
+    createUrlFunctions<TUrl extends keyof T>(wsPropertyNames: TUrl | TUrl[], routeValueRegExp?: RegExp): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, Omit<T, TUrl> & UrlBuilderSectionWithCheck<T, TUrl>>;
     /**
      * Asynchronously builds the final configuration object.
      * @param traceValueSources Optional boolean indicating whether to include tracing information in the resulting configuration object.
@@ -561,7 +561,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, T extends Record
      * additional processing on it.  The function must return the modified object, which is passed to the next post 
      * merge function.
      */
-    postMerge<U extends Record<string, any> = T>(fn: (config: T) => U | Promise<U>): IEnvAwareBuilder<TEnvironments, U>;
+    postMerge<U extends Record<string, any> = T>(fn: (config: Omit<T, TEnvironmentKey>) => U | Promise<U>): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, U>;
 }
 
 /**

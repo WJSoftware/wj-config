@@ -77,7 +77,7 @@ export class Builder<T extends Record<string, any> = {}> implements IBuilder<T> 
             name: propertyName,
             environment: env
         };
-        return new EnvAwareBuilder<TEnvironments, Omit<T, TEnvironmentKey> & IncludeEnvironment<TEnvironments, TEnvironmentKey>>(envSource, this.#impl);
+        return new EnvAwareBuilder<TEnvironments, TEnvironmentKey, Omit<T, TEnvironmentKey> & IncludeEnvironment<TEnvironments, TEnvironmentKey>>(envSource, this.#impl);
     }
 
     createUrlFunctions<TUrl extends keyof T>(wsPropertyNames: TUrl | TUrl[], routeValuesRegExp?: RegExp) {
