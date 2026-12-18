@@ -27,8 +27,9 @@ export interface IEnvironmentSource<TEnvironments extends string> {
 
 export class EnvAwareBuilder<
     TEnvironments extends string,
+    TEnvironmentKey extends string,
     T extends Record<string, any> = {},
-> implements IEnvAwareBuilder<TEnvironments, T> {
+> implements IEnvAwareBuilder<TEnvironments, TEnvironmentKey, T> {
     /**
      * Environment source.
      */
@@ -42,7 +43,7 @@ export class EnvAwareBuilder<
 
     add<NewT extends Record<string, any>>(dataSource: IDataSource<NewT>) {
         this.#impl.add(dataSource);
-        return this as unknown as IEnvAwareBuilder<TEnvironments, MergeResult<T, NewT>>;
+        return this as unknown as IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, NewT>>;
     }
 
     addObject<NewT extends Record<string, any>>(obj: NewT | (() => Promise<NewT>)) {
@@ -110,9 +111,9 @@ export class EnvAwareBuilder<
 
     postMerge<U extends Record<string, any> = T>(
         fn: (config: T) => U | Promise<U>,
-    ): IEnvAwareBuilder<TEnvironments, U> {
+    ): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, U> {
         this.#impl.postMerge(fn);
-        return this as unknown as IEnvAwareBuilder<TEnvironments, U>;
+        return this as unknown as IEnvAwareBuilder<TEnvironments, TEnvironmentKey, U>;
     }
 
     name(name: string) {
@@ -122,7 +123,7 @@ export class EnvAwareBuilder<
 
     createUrlFunctions<TUrl extends keyof T>(wsPropertyNames: TUrl | TUrl[], routeValuesRegExp?: RegExp) {
         this.#impl.createUrlFunctions(wsPropertyNames, routeValuesRegExp);
-        return this as unknown as IEnvAwareBuilder<TEnvironments, Omit<T, TUrl> & UrlBuilderSectionWithCheck<T, TUrl>>;
+        return this as unknown as IEnvAwareBuilder<TEnvironments, TEnvironmentKey, Omit<T, TUrl> & UrlBuilderSectionWithCheck<T, TUrl>>;
     }
 
     /**
@@ -137,7 +138,7 @@ export class EnvAwareBuilder<
     private _perEnvDsCount: Record<Exclude<TEnvironments, undefined>, number> | null = null;
 
     addPerEnvironment<NewT extends Record<string, any>>(
-        addDs: (builder: IEnvAwareBuilder<TEnvironments, T>, envName: TEnvironments) => boolean | string,
+        addDs: (builder: IEnvAwareBuilder<TEnvironments, TEnvironmentKey, T>, envName: TEnvironments) => boolean | string,
     ) {
         if (!this._envSource) {
             throw new Error("Using addPerEnvironment() requires a prior call to includeEnvironment().");
@@ -148,7 +149,7 @@ export class EnvAwareBuilder<
                 this.forEnvironment(n, typeof result === "string" ? result : undefined);
             }
         });
-        return this as unknown as IEnvAwareBuilder<TEnvironments, MergeResult<T, NewT>>;
+        return this as unknown as IEnvAwareBuilder<TEnvironments, TEnvironmentKey, MergeResult<T, NewT>>;
     }
 
     when(predicate: Predicate<IEnvironment<TEnvironments> | undefined>, dataSourceName?: string) {

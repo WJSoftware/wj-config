@@ -77,7 +77,7 @@ export class BuilderImpl {
             propNames = wsPropertyNames
         }
         else {
-            throw new Error("The 'wsPropertyNames' property now has no default value and must be provided.");
+            throw new Error("The 'wsPropertyNames' parameter now has no default value and must be provided explicitly.");
         }
         this.#urlData = {
             wsPropertyNames: propNames! as string[],
