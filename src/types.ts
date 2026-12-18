@@ -547,7 +547,7 @@ export interface IEnvAwareBuilder<TEnvironments extends string, TEnvironmentKey 
      * ```
      * 
      * Scopes are usually in the form `"api://{clientId}/{scope}"`, so the post-merge function can be used to replace 
-     * the scopes in the config JSON file with scopes of the above form.  The advantage over just typing them already 
+     * the scopes in the config JSON file with scopes of the correct form.  The advantage over just typing them already 
      * in this format?  You don't have to repeat the client ID on every scope.  We are all about DRY configuration.
      * 
      * ```ts
@@ -560,6 +560,10 @@ export interface IEnvAwareBuilder<TEnvironments extends string, TEnvironmentKey 
      * @param fn Function that receives the (otherwise) final configuration object and allows the developer to perform 
      * additional processing on it.  The function must return the modified object, which is passed to the next post 
      * merge function.
+     * 
+     * **IMPORTANT**: The environment property containing the defined environment is not included in the configuration
+     * object given to this function because it is only added after all post-merge operations have been executed.  If 
+     * needed, ensure you have a reference to the environment object handy, which is usually the case.
      */
     postMerge<U extends Record<string, any> = T>(fn: (config: Omit<T, TEnvironmentKey>) => U | Promise<U>): IEnvAwareBuilder<TEnvironments, TEnvironmentKey, U>;
 }
