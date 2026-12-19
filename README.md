@@ -2,18 +2,20 @@
 
 # wj-config
 
-[![NPM](https://img.shields.io/npm/v/wj-config?style=plastic)](https://www.npmjs.com/package/wj-config)
-![Latest Release](https://img.shields.io/github/v/release/WJSoftware/wj-config?include_prereleases&sort=semver&style=plastic)
-![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/WJSoftware/wj-config?style=plastic&color=violet)
-![npm bundle size](https://img.shields.io/bundlephobia/min/wj-config?color=red&label=minified&style=plastic)
+[![NPM](https://img.shields.io/npm/v/wj-config?style=plastic&color=%234b8cff)](https://www.npmjs.com/package/wj-config)
+![Latest Release](https://img.shields.io/github/v/release/WJSoftware/wj-config?include_prereleases&sort=semver&style=plastic&color=%23c08cff)
+![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/WJSoftware/wj-config?style=plastic&color=%23be85ff)
+![pull requests](https://img.shields.io/github/issues-pr-closed/WJSoftware/wj-config?style=plastic&color=%2365e5ff)
 
-> JavaScript configuration module for **NodeJS** and **browser frameworks** that works like .Net configuration where 
-> any number of data sources are merged, and environment variables can contribute/overwrite values by following a 
-> naming convention.
+![NodeJS Version](https://img.shields.io/node/v/wj-config?style=social)
+![Deno Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FWJSoftware%2Fwj-config%2Frefs%2Fheads%2Fv4.0%2Fpackage.json&query=engines.deno&style=social&label=deno)
+![Bun Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FWJSoftware%2Fwj-config%2Frefs%2Fheads%2Fv4.0%2Fpackage.json&query=engines.bun&style=social&label=bun&labelColor=%234b8cff)
 
-[Full Documentation](https://github.com/WJSoftware/wj-config/wiki)
+> JavaScript configuration module for JavaScript/TypeScript runtimes that works like .Net configuration where any number of data sources are merged, and environment variables can contribute/overwrite values by following a naming convention.
 
-This is a configuration package that replaces all `.env` files in favor of `.json` files.  Environment files use a plain and very old data format.  JSON allows expressive configuration trees that are easier to maintain and reason about.
+[Full Documentation (pending update for v4)](https://github.com/WJSoftware/wj-config/wiki)
+
+This is a configuration package that replaces all `.env` files in favor of `.json` files and, in general, hierarchical data sources.  JSON allows expressive configuration trees that are easier to maintain and reason about than plain key/value pairs in `.env` files.
 
 ## Supported Versions
 
@@ -37,13 +39,9 @@ Adding configuration data sources automatically recalculates the final configura
 
 > A few data source `addXXX()` methods cannot infer types, so explicit typing might be required.
 
-Read the list of tips at the end for a trick or two.
-
 ## How To Use
 
 This configuration package can be used with any JavaScript/TypeScript runtime in existence so far, such as browsers like Chrome or Firefox, `Node`, `Bun` or `Deno`.
-
->  Minimum NodeJS version: ![NodeJS Minimum Version](https://img.shields.io/node/v/wj-config?style=social)
 
 Start by writing a "base" JSON configuration file.  Add as many of the values that will be required, without regard of environment (pre-production, QA, production).  Don't worry about being correct for every environment, as that will be corrected easily with more data sources.
 
@@ -100,9 +98,11 @@ Now we refine per-environment.
 
 ### Per-Environment Configuration
 
-API servers change, keys change and several other things also change when moving an application between environments.  The base configuration is fixed with values that may need to be overridden depending on the environment.
+Several configuration values are environment-dependant, like logging levels, API server names, etc.
 
-We can write "partial" configuration files with just the overriding values.  We can skip what doesn't change.  This is `config.production.json`:
+We can write the base configuration JSON with _the values that repeat the most across environments_ and then just create "partial" configuration files with just the needed overriding values.  We skip what doesn't change.
+
+This is `config.production.json`:
 
 ```json
 {
@@ -112,9 +112,9 @@ We can write "partial" configuration files with just the overriding values.  We 
 }
 ```
 
-This example only needs to override one value in the `logging` section of the configuration.  Now let's add it.
+Now let's add it.
 
-There are a few ways to add it.  The first one is simple but can be tedious, and is about adding the configs one by one while branching (using `if` or `switch`):
+There are a few ways to add it.  From rustic to sophisticated, we can start by adding it using branching (using `if` or `switch`) while checking for the current environment's name:
 
 ```ts
 ...
@@ -125,7 +125,7 @@ const builder = wjConfig()
   ;
 
 if (/* Check environment here */) {
-  builder.addObject(prodConfig);
+  builder.addObject(productionConfig);
 }
 
 const config = await builder.build();
@@ -133,21 +133,25 @@ const config = await builder.build();
 export default config;
 ```
 
-Doing this is painful.  There are better ways if we tell `wj-config` (or, the builder) about our defined environments:
+No tools needed, but this is painful.  There are better ways if we tell `wj-config` (or, the builder) about our defined environments.
+
+Using the builder's `.forEnvironment()` method:
 
 ```ts
 import baseConfig from './config.base.json' with { type: 'json' };
 // Prod config
 import productionConfig from './config.production.json' with { type: 'json' };
 // Add more if needed for other environments
-import xxxConfig from './config.xxx.json' with { type: 'json' };
+import ... from './config.xxx.json' with { type: 'json' };
 import wjConfig, { buildEnvironment } from 'wj-config';
 
+// Define our list of possible environments:
 const envs = [
   "qa",
   "preProduction",
   "production"
 ] as const;
+
 // Current environment in server projects usually come from process.env.NODE_ENV.
 // For browser environments, this can come from an imported module or an
 // `env` object defined globally.
@@ -165,14 +169,21 @@ const config = await wjConfig()
 export default config;
 ```
 
-Much better, but still painful.  There's a `addPerEnvironment()` builder method that can serve as shortcut if we can generalize the data source acquisition.  How?  Well, we could read files (in servers) or fetch (in browsers or servers) configuration JSON instead of statically importing JSON's.  This is also helpful in terms of performance because we can stop (statically) loading every environment configuration when we only need one:
+Much better:  Streamlined builder method calls with Intellisense support on the environment names, but still painful.
+
+There's a `.addPerEnvironment()` builder method that can serve as shortcut if we can generalize the data source acquisition.  How?  Well, we could read files (in servers) or fetch (in browsers or servers) configuration JSON instead of statically importing JSON's.
+
+This also cleans up imports.  We stop importing JSON files and instead we read files (or fetch data).  This is better for code clean-up and performance because we no longer load configuration files that won't be used.
+
+Using `.addPerEnvironment()`:
 
 ```ts
 import baseConfig from './config.base.json' with { type: 'json' };
 import wjConfig, { buildEnvironment } from 'wj-config';
-// For server environments; browsers should fetch instead.
+// For server environments; browsers should fetch instead read files.
 import loadConfigFile from './my-utils.ts';
 
+// Environment definition
 const envs = [
   "qa",
   "preProduction",
@@ -186,7 +197,7 @@ const config = await wjConfig()
   .includeEnvironment(env)
   // For servers we can read files:
   .addPerEnvironment((b, e) => (b.addJson(loadConfigFile(`config.${e}.json`)), true))
-  // Or using fetched sources:
+  // Or using fetched sources (any case):
   .addPerEnvironment((b, e) => (b.addFetched(`/config/config.${e}.json`, false), true))
   .build();
 
@@ -197,7 +208,7 @@ export default config;
 
 Because the builder knows the possible environments, its `addPerEnvironment()` method will invoke the provided function for every environment.  The first parameter is the builder object (`b`); the second one is the environment's name (`e`).  The invoked function should return `true` so the builder adds the configuration for that environment, or `false` to skip an environment.  The most compact syntax for this is the comma operator, as seen in the example.
 
-The builder's `addFetched()` method allows a Boolean value that basically tells the builder not to worry if the fetch operation fails, perhaps because we didn't write a JSON file for a particular environment (we don't _have_ to write configs for every environment, only for the ones that need data overridden).
+The builder's `addFetched()` method accepts a Boolean value via its second parameter that basically tells the builder not to worry if the fetch operation fails, perhaps because we didn't write a JSON file for a particular environment (we don't _have_ to write configs for every environment, only for the ones that need data overridden).
 
 We recommend that `loadConfigFile` be programmed the same way:  Just return an empty object (`{}`) if a config file is missing.
 
@@ -205,9 +216,11 @@ We recommend that `loadConfigFile` be programmed the same way:  Just return an e
 
 ### URL-Building Functions
 
-In browser applications (a web/Electron application), we have to configure URL's that fetch data, something basic in _enterprise_ applications.  Usually, the URL to fetch depends on the environment.  Maybe the domain (host) changes, maybe we want to fetch from localhost, or maybe the port number changes, etc.
+In browser applications (a web/Electron application), we have to configure URL's that fetch data, something basic in _enterprise_ applications.  Usually, the URL to fetch depends on the environment.  Maybe the host (domain/server name) changes, maybe we want to fetch from `localhost`, or maybe the port number changes.
 
-Because of all those changes is that we define URL's in config, and `config.base.json` does this in its `api` property.  It defines the RESTful API URL's for `users` and `purchaseOrders`.  We use what we've learned about per-environment overriding to account for this fact.  But there's more!
+Because these changes change with the environment is that we define the URL's in configuration:  We can override specific/individual values by bringing data sources, as seen in the previous section.
+
+In this example, we have defined the `api` section in the base configuration JSON file.  It defines the RESTful API URL's for `users` and `purchaseOrders`.  We use what we've learned about per-environment overriding to override whatever we need overridden.  But there's more!
 
 The `wj-config` builder can be told to transform URL data to URL-building functions that can replace route values (usually entire URL segments) and URL-encode automatically.  They can also append query string value pairs as easily.
 
@@ -220,7 +233,7 @@ const config = await wjConfig()
   .build();
 ```
 
-Before this change, `config.api.users.single` was returning `"/{id}"`.  Not good.  Now it returns a function, so we should instead do `config.api.users.single()`.  This returns `"/api/users/{id}"`.  If we do `config.api.users.single(() => 123)`, then we get `/api/users/123`.
+Before `.createUrlFunctions()`, `config.api.users.single` was returning `"/{id}"`.  Not good.  After it, `config.api.users.single` is a function, so we should instead do `config.api.users.single()`.  This returns `"/api/users/{id}"`.  If we do `config.api.users.single(() => 123)`, then we get `/api/users/123`.  The `{id}` part is known as "route value parameter" and the URL-building function replaced it with our `123` value.
 
 > ❓ Don´t like .Net-style route value syntax?  No problem.  It's configurable:  `.createUrlFunctions('api', /:([a-zA-Z_]\w*)/)`.  With this one, you can write `"/:id"` in the config JSON for `config.api.users.single` (and all others).
 
@@ -239,8 +252,8 @@ These can be used for dynamic URL creation and have the same capabilities as the
 There are 4 properties that are "reserved":
 
 + `basePath`:  Defines the segment or segments that will be present for every URL in the configuration (sub-)section; it inherits the parent's `basePath`.
-+ `scheme`:  Tells the builder which URL scheme to use; remember to use it for web socket URL's.
-+ `host`:  The host to use.  Server projects must be given a host; browser projects inherit the application's host.
++ `scheme`:  Tells the builder which URL scheme to use; remember this one if you need web socket URL's or a scheme other than the default `http`.
++ `host`:  The host to use.  Server projects must be given a host; browser projects can opt to inherit the application's host.
 + `port`:  The port to use.  Only needed if not using the default scheme port.
 
 > ⚠️ For a configuration section to generate URL-building functions, there must be at least one of `basePath` or `host` property in its section or in a parent's section.
@@ -274,7 +287,7 @@ As example, we could define the environment variable `OPT_db__password` with the
 
 ## More Stuff
 
-Read the [wiki](https://github.com/WJSoftware/wj-config/wiki) for detailed information.
+Read the [wiki](https://github.com/WJSoftware/wj-config/wiki) for detailed information.  There are many things not covered in this README.  Many.
 
 ## Examples
 
