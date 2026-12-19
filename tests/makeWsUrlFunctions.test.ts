@@ -335,5 +335,49 @@ describe('makeWsUrlFunctions', () => {
             // Assert.
             expect(url).toBe(expectedResult);
         });
+        [
+            'function',
+            'object',
+            'array'
+        ].reduce((acc, type) => {
+            acc.push({
+                text: type,
+                value: null
+            });
+            acc.push({
+                text: type,
+                value: undefined
+            });
+            return acc;
+        }, [] as { text: string; value: any }[]).forEach(tc => {
+            it(`Should not replace route values if the ${tc.text} replacement argument returns ${tc.value}.`, () => {
+                // Arrange.
+                const config = {
+                    gateway: {
+                        rootPath: '/api',
+                        tool: {
+                            rootPath: '/tools',
+                            get: '/{id}'
+                        }
+                    }
+                };
+                let routeValues: RouteReplacementArg;
+                if (tc.text === 'function') {
+                    routeValues = () => tc.value;
+                } else if (tc.text === 'object') {
+                    routeValues = { id: tc.value };
+                } else {
+                    routeValues = [tc.value];
+                }
+                const expectedResult = '/api/tools/{id}';
+                makeWsUrlFunctions(config, defaultRouteValuesRegExp, false);
+
+                // Act.
+                const url = (config.gateway.tool.get as unknown as UrlBuilderFn)(routeValues);
+
+                // Assert.
+                expect(url).toBe(expectedResult);
+            });
+        });
     });
 });

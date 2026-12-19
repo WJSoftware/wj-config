@@ -648,7 +648,13 @@ export type QueryStringArg = Record<string, any> | string | (() => string | Reco
 /**
  * Defines the shape of the dynamically-created URL-building functions.
  */
-export type UrlBuilderFn = (routeValues?: RouteReplacementArg, queryString?: QueryStringArg) => string;
+export type UrlBuilderFn =
+    ((routeValues?: RouteReplacementArg, queryString?: QueryStringArg) => string) & {
+        /**
+         * The original string value associated with this URL segment.
+         */
+        value: string;
+    };
 
 /**
  * Defines the signature of the `buildUrl` functions that get created in the configuration object when using the 
