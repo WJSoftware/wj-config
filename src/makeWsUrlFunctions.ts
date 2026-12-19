@@ -1,5 +1,5 @@
 import { forEachProperty, isArray, isConfigNode } from "./helpers.js";
-import type { ConfigurationNode, QueryStringArg, RouteReplacementArg, RouteValuesFn, UrlNode, UrlRoot } from "./types.js";
+import type { ConfigurationNode, QueryStringArg, RouteReplacementArg, RouteValuesFn, UrlBuilderFn, UrlNode, UrlRoot } from "./types.js";
 
 const rootPathFn = '_rootPath';
 const rootUrlObjectProps = ['host', 'rootPath'];
@@ -29,7 +29,13 @@ function buildUrlImpl(
     let url = `${rp}${(path ?? '')}`;
     // Replace any replaceable route values.
     if (routeRegex && routeValuesFn && routeRegex.test(url)) {
-        url = url.replace(routeRegex, (m, g1) => encodeURIComponent(routeValuesFn?.(g1) ?? ''));
+        url = url.replace(routeRegex, (m, g1) => {
+            const value = routeValuesFn?.(g1);
+            if (value === null || value === undefined) {
+                return m;
+            }
+            return encodeURIComponent(value)
+        });
     }
     // Add query string values, if provided.
     if (queryString) {
@@ -132,7 +138,7 @@ function makeWsUrlFunctions(ws: UrlRoot | ConfigurationNode, routeValuesRegExp: 
     if (isUrlNode(ws, parent)) {
         // Add the buildUrl function.
         ws.buildUrl = function (path: string, routeValues?: RouteReplacementArg, queryString?: QueryStringArg) {
-            return buildUrlImpl.bind((ws as UrlNode))(path, routeValues, routeValuesRegExp, queryString);
+            return buildUrlImpl.bind((ws))(path, routeValues, routeValuesRegExp, queryString);
         };
     }
     const canServeAsParent = isUrlNode(ws, undefined);
@@ -141,9 +147,13 @@ function makeWsUrlFunctions(ws: UrlRoot | ConfigurationNode, routeValuesRegExp: 
     forEachProperty(ws, (key, value) => {
         const sc = shouldConvert(key);
         if (sc && canServeAsParent && typeof value === 'string') {
-            (ws as UrlNode)[key] = function (routeValues?: RouteReplacementArg, queryString?: QueryStringArg) {
-                return ws.buildUrl?.(value, routeValues, queryString) ?? '';
-            };
+            const urlBuilder: UrlBuilderFn = Object.assign(
+                (routeValues?: RouteReplacementArg, queryString?: QueryStringArg) => {
+                    return ws.buildUrl?.(urlBuilder.value!, routeValues, queryString) ?? '';
+                },
+                { value }
+            );
+            (ws as UrlNode)[key] = urlBuilder;
         }
         else if (sc && isConfigNode(value)) {
             // Object value.
