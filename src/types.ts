@@ -653,7 +653,7 @@ export type UrlBuilderFn =
         /**
          * The original string value associated with this URL segment.
          */
-        value: string;
+        value?: string;
     };
 
 /**

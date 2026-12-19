@@ -149,7 +149,7 @@ function makeWsUrlFunctions(ws: UrlRoot | ConfigurationNode, routeValuesRegExp: 
         if (sc && canServeAsParent && typeof value === 'string') {
             const urlBuilder: UrlBuilderFn = Object.assign(
                 (routeValues?: RouteReplacementArg, queryString?: QueryStringArg) => {
-                    return ws.buildUrl?.(urlBuilder.value, routeValues, queryString) ?? '';
+                    return ws.buildUrl?.(urlBuilder.value!, routeValues, queryString) ?? '';
                 },
                 { value }
             );
